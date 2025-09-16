@@ -1,13 +1,31 @@
 {
 	"name": "node-genie",
-	"version": "2.0.0",
-	"description": "Interactive CLI tool to quickly scaffold Node.js projects with TypeScript/JavaScript support",
+	"version": "2.1.0",
+	"description": "Interactive CLI tool to quickly scaffold Node.js projects with TypeScript/JavaScript support and multiple architecture options",
+	"author": {
+		"name": "Ayush Rajput",
+		"email": "ayushrajput8021@gmail.com",
+		"url": "https://github.com/ayushrajput8021"
+	},
+	"license": "MIT",
+	"homepage": "https://github.com/ayushrajput8021/node-genie#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ayushrajput8021/node-genie.git"
+	},
+	"bugs": {
+		"url": "https://github.com/ayushrajput8021/node-genie/issues"
+	},
 	"bin": {
 		"node-genie": "bin/index.js"
 	},
 	"type": "module",
-	"main": "index.js",
-	"license": "MIT",
+	"main": "bin/index.js",
+	"files": [
+		"bin/",
+		"README.md",
+		"LICENSE"
+	],
 	"dependencies": {
 		"commander": "^11.1.0",
 		"inquirer": "^9.2.12",
@@ -25,10 +43,23 @@
 	"keywords": [
 		"cli",
 		"node",
+		"nodejs",
 		"typescript",
 		"javascript",
 		"scaffolding",
 		"generator",
-		"mvc"
-	]
+		"boilerplate",
+		"mvc",
+		"express",
+		"project-generator",
+		"interactive",
+		"template",
+		"starter-kit"
+	],
+	"scripts": {
+		"prepublishOnly": "npm test",
+		"test": "echo \"No tests specified\" && exit 0",
+		"version": "git add -A src",
+		"postversion": "git push && git push --tags"
+	}
 }
