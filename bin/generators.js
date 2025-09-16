@@ -70,7 +70,7 @@ app.listen(PORT, () => {
 async function createAppFile(projectPath, config, ext) {
 	const isTS = ext === 'ts';
 	const appContent = isTS
-		? `import express, { Express, Request, Response } from 'express';
+		? `import express, { Express, Request, Response,NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
@@ -101,7 +101,7 @@ app.use('*', (req: Request, res: Response) => {
 });
 
 // Error handler
-app.use((err: any, req: Request, res: Response, next: any) => {
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   console.error(err.stack);
   res.status(500).json({
     message: 'Something went wrong!',
@@ -576,7 +576,7 @@ CORS_ORIGIN=*
 				esModuleInterop: true,
 				allowJs: true,
 				outDir: './dist',
-				rootDir: './src',
+				rootDir: config.architecture === 'simple' ? './' : './src',
 				strict: true,
 				noImplicitAny: true,
 				strictNullChecks: true,
@@ -594,7 +594,7 @@ CORS_ORIGIN=*
 				forceConsistentCasingInFileNames: true,
 				resolveJsonModule: true,
 			},
-			include: ['src/**/*'],
+			include: config.architecture === 'simple' ? ['*.ts'] : ['src/**/*'],
 			exclude: ['node_modules', 'dist'],
 		};
 		await fs.writeJson(path.join(projectPath, 'tsconfig.json'), tsConfig, {

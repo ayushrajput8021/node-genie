@@ -79,6 +79,19 @@ async function runInteractiveCLI() {
 			],
 			default: 'mvc',
 		},
+		{
+			type: 'list',
+			name: 'packageManager',
+			message: chalk.blue(
+				'🎯 Choose your package manager: (recommended: pnpm)'
+			),
+			choices: [
+				{ name: 'npm', value: 'npm' },
+				{ name: 'yarn', value: 'yarn' },
+				{ name: 'pnpm', value: 'pnpm' },
+			],
+			default: 'pnpm',
+		},
 	]);
 
 	// Auto-include all basic files for MVC architecture
@@ -113,6 +126,7 @@ async function runInteractiveCLI() {
 		...projectAnswers,
 		...mvcAnswers,
 		...requiredFiles,
+		packageManager: projectAnswers.packageManager,
 	};
 
 	console.log(
@@ -146,6 +160,9 @@ async function generateProject(config) {
 		if (config.architecture === 'mvc') {
 			spinner.text = 'Creating MVC files...';
 			await createMVCFiles(projectPath, config);
+		} else if (config.architecture === 'simple') {
+			spinner.text = 'Creating simple server file...';
+			await createSimpleServerFile(projectPath, config);
 		}
 
 		spinner.text = 'Setting up configuration files...';
@@ -170,8 +187,8 @@ async function generateProject(config) {
 
 		console.log(chalk.yellow('\n📋 Next steps:'));
 		console.log(chalk.white(`  cd ${config.projectName}`));
-		console.log(chalk.white('  npm install'));
-		console.log(chalk.white('  npm run dev'));
+		console.log(chalk.white(`  ${config.packageManager} install`));
+		console.log(chalk.white(`  ${config.packageManager} run dev`));
 		console.log(chalk.green('\n🚀 Happy coding!\n'));
 	} catch (error) {
 		spinner.fail();
@@ -180,10 +197,11 @@ async function generateProject(config) {
 }
 
 async function createFolderStructure(projectPath, config) {
-	const folders = ['src'];
+	const folders = [];
 
 	if (config.architecture === 'mvc') {
 		folders.push(
+			'src',
 			'src/controllers',
 			'src/models',
 			'src/routes',
@@ -193,12 +211,13 @@ async function createFolderStructure(projectPath, config) {
 			'src/services',
 			'src/database'
 		);
-	}
 
-	// Only add types folder for TypeScript projects
-	if (config.language === 'typescript') {
-		folders.push('src/types');
+		// Only add types folder for TypeScript projects in MVC structure
+		if (config.language === 'typescript') {
+			folders.push('src/types');
+		}
 	}
+	// For simple architecture, no folders are needed - files go in root
 
 	for (const folder of folders) {
 		await fs.ensureDir(path.join(projectPath, folder));
@@ -212,16 +231,50 @@ async function createPackageJson(projectPath, config) {
 		name: config.projectName,
 		version: '1.0.0',
 		description: `A ${config.language} ${config.architecture} project created with Node Genie`,
-		main: isTS ? 'dist/server.js' : 'src/server.js',
+		main:
+			config.architecture === 'simple'
+				? isTS
+					? 'dist/server.js'
+					: 'server.js'
+				: isTS
+				? 'dist/server.js'
+				: 'src/server.js',
 		type: 'module',
+		packageManager: config.packageManager,
 		scripts: {
-			start: isTS ? 'node dist/server.js' : 'node src/server.js',
-			dev: isTS ? 'tsx watch src/server.ts' : 'nodemon src/server.js',
+			start:
+				config.architecture === 'simple'
+					? isTS
+						? 'node dist/server.js'
+						: 'node server.js'
+					: isTS
+					? 'node dist/server.js'
+					: 'node src/server.js',
+			dev:
+				config.architecture === 'simple'
+					? isTS
+						? 'tsx watch server.ts'
+						: 'nodemon server.js'
+					: isTS
+					? 'tsx watch src/server.ts'
+					: 'nodemon src/server.js',
 			build: isTS ? 'tsc' : undefined,
 			clean: isTS ? 'rimraf dist' : undefined,
-			lint: config.eslint ? 'eslint src/**/*' : undefined,
-			'lint:fix': config.eslint ? 'eslint src/**/* --fix' : undefined,
-			format: config.prettier ? 'prettier --write src/**/*' : undefined,
+			lint: config.eslint
+				? config.architecture === 'simple'
+					? 'eslint *.{js,ts}'
+					: 'eslint src/**/*'
+				: undefined,
+			'lint:fix': config.eslint
+				? config.architecture === 'simple'
+					? 'eslint *.{js,ts} --fix'
+					: 'eslint src/**/* --fix'
+				: undefined,
+			format: config.prettier
+				? config.architecture === 'simple'
+					? 'prettier --write *.{js,ts}'
+					: 'prettier --write src/**/*'
+				: undefined,
 		},
 		dependencies: {
 			express: '^4.18.2',
@@ -278,6 +331,105 @@ async function createPackageJson(projectPath, config) {
 	await fs.writeJson(path.join(projectPath, 'package.json'), packageJson, {
 		spaces: 2,
 	});
+}
+
+async function createSimpleServerFile(projectPath, config) {
+	const isTS = config.language === 'typescript';
+	const ext = isTS ? 'ts' : 'js';
+
+	const serverContent = isTS
+		? `import express, { Express, Request, Response } from 'express';
+import dotenv from 'dotenv';
+import cors from 'cors';
+
+dotenv.config();
+
+const app: Express = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Single route
+app.get('/', (req: Request, res: Response) => {
+  res.json({
+    message: 'Welcome to your ${config.language} server! 🎉',
+    timestamp: new Date().toISOString(),
+    version: '1.0.0'
+  });
+});
+
+// 404 handler
+app.use('*', (req: Request, res: Response) => {
+  res.status(404).json({
+    message: 'Route not found',
+    path: req.originalUrl
+  });
+});
+
+// Error handler
+app.use((err: any, req: Request, res: Response, next: any) => {
+  console.error(err.stack);
+  res.status(500).json({
+    message: 'Something went wrong!',
+    error: process.env.NODE_ENV === 'development' ? err.message : {}
+  });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(\`🚀 Server is running on port \${PORT}\`);
+});
+`
+		: `import express from 'express';
+import dotenv from 'dotenv';
+import cors from 'cors';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Single route
+app.get('/', (req, res) => {
+  res.json({
+    message: 'Welcome to your ${config.language} server! 🎉',
+    timestamp: new Date().toISOString(),
+    version: '1.0.0'
+  });
+});
+
+// 404 handler
+app.use('*', (req, res) => {
+  res.status(404).json({
+    message: 'Route not found',
+    path: req.originalUrl
+  });
+});
+
+// Error handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    message: 'Something went wrong!',
+    error: process.env.NODE_ENV === 'development' ? err.message : {}
+  });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(\`🚀 Server is running on port \${PORT}\`);
+});
+`;
+
+	await fs.writeFile(path.join(projectPath, `server.${ext}`), serverContent);
 }
 
 program.parse();

@@ -180,6 +180,10 @@ npm unlink node-genie
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
+## Author
+
+- [@ayushrajput8021](https://github.com/ayushrajput8021)
+
 ## 📄 License
 
 MIT License - see the [LICENSE](LICENSE) file for details.
